@@ -13,6 +13,10 @@ client/dist
 client/dist-ssr
 client/*.local
 
+# Betrieb (Passwort, Datenbank-Export)
+/.env
+*.dump
+
 # Server
 server/node_modules
 server/.env

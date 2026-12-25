@@ -1,0 +1,47 @@
+name: bibliothek
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bibliothek
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD fehlt in .env}
+      POSTGRES_DB: bibliothek
+    volumes:
+      # Ab Version 18 ohne /data am Ende, sonst liegen die Daten nicht im Volume
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U bibliothek"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: ./server
+    restart: unless-stopped
+    init: true
+    environment:
+      DATABASE_URL: postgres://bibliothek:${DB_PASSWORD}@db:5432/bibliothek
+      ISBN_CONTACT_EMAIL: ${ISBN_CONTACT_EMAIL:-}
+      GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
+      TZ: Europe/Zurich
+    volumes:
+      - covers:/data/covers
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./client
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - covers:/data/covers:ro
+    depends_on:
+      - api
+
+volumes:
+  db-data:
+  covers:
